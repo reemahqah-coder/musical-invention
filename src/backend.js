@@ -3,8 +3,9 @@
 import { createClient } from '@supabase/supabase-js'
 import { store } from './store.js'
 
-const URL_ = import.meta.env.VITE_SUPABASE_URL
-const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY
+import { SUPABASE_URL, SUPABASE_KEY } from './config.js'
+const URL_ = import.meta.env.VITE_LOCAL_DEMO ? '' : SUPABASE_URL
+const KEY = import.meta.env.VITE_LOCAL_DEMO ? '' : SUPABASE_KEY
 
 function errCode(error) {
   if (!error) return null
