@@ -11,7 +11,7 @@ export const STR = {
     chapterTitle: 'عنوان الفصل..',
     titleOptional: 'العنوان (اختياري)',
     writeHere: 'اكتب هنا..',
-    untitledText: 'كتابة بلا عنوان', untitledAudio: 'تسجيل بلا عنوان',
+    untitledText: 'كتابة غير معنونة', untitledAudio: 'تسجيل غير معنون',
     tapToEdit: 'اضغط للتحرير', tapToListen: 'اضغط للاستماع',
     done: 'تم', saved: 'محفوظ', saving: 'يحفظ..', notSynced: 'ما تزامن بعد',
     nextPage: 'الصفحة التالية', prevPage: 'الصفحة السابقة',

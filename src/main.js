@@ -98,8 +98,7 @@ async function savePrefs() { await store.set('prefs', prefs) }
 const monthKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
 async function loadEntries() { entries = (await store.allEntries()).filter(e => !e.deleted) }
 function entriesIn(y, m) { return entries.filter(e => { const d = new Date(e.created_at); return d.getFullYear() === y && d.getMonth() === m }).sort((a, b) => b.created_at.localeCompare(a.created_at)) }
-function firstLine(e) { const l = (e.body || '').split('\n').map(x => x.trim()).find(Boolean) || ''; return l.length > 40 ? l.slice(0, 40) + '…' : l }
-function titleOf(e) { return e.title || (e.type === 'text' ? (firstLine(e) || t('untitledText')) : t('untitledAudio')) }
+function titleOf(e) { return e.title || (e.type === 'text' ? t('untitledText') : t('untitledAudio')) }
 async function saveEntry(e) {
   e.updated_at = new Date().toISOString(); e.dirty = true
   const { _new, ...row } = e
@@ -358,7 +357,7 @@ function openYear(y) {
 }
 function ecardHTML(e, mi) {
   const [c] = MONTH_COLORS[mi]
-  if (e.type === 'text') return `<div class="ecard" role="button" tabindex="0" data-id="${e.id}"><span class="fold"></span><div class="etop"><span class="ic">${I.pen}</span>${starBtn(e)}</div><span class="kind">${t('paper')}</span><b class="${e.title || firstLine(e) ? '' : 'faded'}">${esc(titleOf(e))}</b><span class="pv">${esc((e.body || '').slice(0, 140))}</span><small>${fmtShort(e.created_at)}</small></div>`
+  if (e.type === 'text') return `<div class="ecard" role="button" tabindex="0" data-id="${e.id}"><span class="fold"></span><div class="etop"><span class="ic">${I.pen}</span>${starBtn(e)}</div><span class="kind">${t('paper')}</span><b class="${e.title ? '' : 'faded'}">${esc(titleOf(e))}</b><span class="pv">${esc((e.body || '').slice(0, 140))}</span><small>${fmtShort(e.created_at)}</small></div>`
   return `<div class="ecard" role="button" tabindex="0" data-id="${e.id}"><div class="etop"><span class="ic">${I.mic}</span>${starBtn(e)}</div><span class="kind">${t('cassette')}</span>${cassetteSVG(c, darken(c, .2), 'mini')}<b class="${e.title ? '' : 'faded'}">${esc(titleOf(e))}</b><span class="dur">${fmtDur(e.duration_sec)}</span><small>${fmtShort(e.created_at)}</small></div>`
 }
 function buildMonths() {
@@ -476,7 +475,7 @@ function renderFavs() {
   let h = ''
   for (const e of list) {
     const mi = new Date(e.created_at).getMonth(), [c, f] = MONTH_COLORS[mi]
-    h += `<div class="frow" role="button" tabindex="0" data-id="${e.id}"><span class="dot" style="background:${c};color:${f}">${e.type === 'text' ? I.pen : I.mic}</span><span class="tx"><b class="${e.title || (e.type === 'text' && firstLine(e)) ? '' : 'faded'}">${esc(titleOf(e))}</b><small>${monthName(mi)} · ${fmtShort(e.created_at)}${e.type === 'audio' ? ' · ' + fmtDur(e.duration_sec) : ''}</small></span>${starBtn(e)}</div>`
+    h += `<div class="frow" role="button" tabindex="0" data-id="${e.id}"><span class="dot" style="background:${c};color:${f}">${e.type === 'text' ? I.pen : I.mic}</span><span class="tx"><b class="${e.title ? '' : 'faded'}">${esc(titleOf(e))}</b><small>${monthName(mi)} · ${fmtShort(e.created_at)}${e.type === 'audio' ? ' · ' + fmtDur(e.duration_sec) : ''}</small></span>${starBtn(e)}</div>`
   }
   $('flist').innerHTML = h || `<div class="fempty">${t('favEmpty')}</div>`
   $('flist').querySelectorAll('.frow').forEach(r => {
