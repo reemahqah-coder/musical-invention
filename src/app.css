@@ -216,3 +216,6 @@ h1 .chtitle{font-weight:600}
 /* chapter title sits above the browse layer so it can be tapped */
 .app:is([data-view=settle],[data-view=browse]) h1{z-index:5;pointer-events:none}
 .app:is([data-view=settle],[data-view=browse]) h1 .chtitle{pointer-events:auto;position:relative;padding:0 64px}
+.card .ctext{margin-top:14px}.pgtext{margin-top:14px}
+.app[data-writing] h1 .chtitle{pointer-events:none}
+.app:is([data-view=settle],[data-view=browse]) h1 .chtitle{display:block;width:calc(100% - 150px);margin:0 auto;padding:0}

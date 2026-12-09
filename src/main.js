@@ -98,7 +98,8 @@ async function savePrefs() { await store.set('prefs', prefs) }
 const monthKey = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0')
 async function loadEntries() { entries = (await store.allEntries()).filter(e => !e.deleted) }
 function entriesIn(y, m) { return entries.filter(e => { const d = new Date(e.created_at); return d.getFullYear() === y && d.getMonth() === m }).sort((a, b) => b.created_at.localeCompare(a.created_at)) }
-function titleOf(e) { return e.title || (e.type === 'text' ? t('untitledText') : t('untitledAudio')) }
+function firstLine(e) { const l = (e.body || '').split('\n').map(x => x.trim()).find(Boolean) || ''; return l.length > 40 ? l.slice(0, 40) + '…' : l }
+function titleOf(e) { return e.title || (e.type === 'text' ? (firstLine(e) || t('untitledText')) : t('untitledAudio')) }
 async function saveEntry(e) {
   e.updated_at = new Date().toISOString(); e.dirty = true
   const { _new, ...row } = e
@@ -161,7 +162,7 @@ function flushSave() {
 }
 async function persistPage(e) {
   if (e.type !== 'text') return saveEntry(e)
-  const empty = !(e.title || '').trim() && !(e.body || '').trim()
+  const empty = !(e.body || '').trim() && !(e.title || '').trim()
   if (e._new && empty) return // empty paper is not saved
   if (e._new) delete e._new
   await saveEntry(e)
@@ -186,12 +187,11 @@ function drawCard() {
   let body
   if (e.type === 'audio') body = `<div class="voice"><button class="play" id="play" aria-label="${esc(t('play'))}">${I.play}</button><div class="wave">${wave()}</div><span class="dur">${fmtDur(e.duration_sec)}</span></div>`
   else body = `<textarea class="ctext" id="cText" aria-label="${esc(t('writeHere'))}" placeholder="${esc(t('writeHere'))}" dir="auto"></textarea>`
-  card.innerHTML = `<div class="crease"></div>${starBtn(e, 'star')}<div class="body"><div class="when">${fmtWhen(e.created_at)}</div><input class="ctitle" id="cTitle" type="text" maxlength="80" autocomplete="off" dir="auto" aria-label="${esc(t('titleOptional'))}" placeholder="${esc(e.type === 'audio' ? t('untitledAudio') : t('titleOptional'))}">${body}</div>` +
+  card.innerHTML = `<div class="crease"></div>${starBtn(e, 'star')}<div class="body"><div class="when">${fmtWhen(e.created_at)}</div>${e.type === 'audio' ? `<input class="ctitle" id="cTitle" type="text" maxlength="80" autocomplete="off" dir="auto" aria-label="${esc(t('tapeTitle'))}" placeholder="${esc(t('untitledAudio'))}">` : ''}${body}</div>` +
     `<button class="done" id="cDone">${t('done')}</button>` +
     `<div class="foot"><span class="hint">${e.type === 'audio' ? t('tapToListen') : t('tapToEdit')}</span><span class="nav"><button id="nx" aria-label="${esc(t('nextPage'))}">${rtl ? I.chevL : I.chevR}</button><span>${num(idx + 1)}/${num(pages.length)}</span><button id="pv" aria-label="${esc(t('prevPage'))}">${rtl ? I.chevR : I.chevL}</button></span></div>`
   const ti = $('cTitle'), tx = $('cText')
-  ti.value = e.title || ''
-  ti.oninput = () => { e.title = ti.value; queueSave(e) }
+  if (ti) { ti.value = e.title || ''; ti.oninput = () => { e.title = ti.value; queueSave(e) } }
   if (tx) { tx.value = e.body || ''; tx.oninput = () => { e.body = tx.value; queueSave(e) } }
   $('cDone').onclick = ev => { ev.stopPropagation(); endWriting() }
   $('nx').onclick = ev => { ev.stopPropagation(); go(1) }
@@ -200,8 +200,8 @@ function drawCard() {
   const p = $('play'); if (p) p.onclick = ev => { ev.stopPropagation(); playInline(e, p) }
   drawSheet()
 }
-card.addEventListener('focusin', ev => { if (ev.target.matches('textarea') || (ev.target.matches('input') && pages[idx].type === 'text')) startWriting() })
-card.addEventListener('click', ev => { if (app.dataset.view === 'browse' && !app.dataset.writing && pages[idx] && pages[idx].type === 'text' && !ev.target.closest('button')) { const tx = $('cText'); if (tx && ev.target !== $('cTitle')) tx.focus() } })
+card.addEventListener('focusin', ev => { if (ev.target.matches('textarea') || false) startWriting() })
+card.addEventListener('click', ev => { if (app.dataset.view === 'browse' && !app.dataset.writing && pages[idx] && pages[idx].type === 'text' && !ev.target.closest('button')) { const tx = $('cText'); if (tx) tx.focus() } })
 function startWriting() { if (app.dataset.view === 'browse') app.dataset.writing = '1' }
 function endWriting() { delete app.dataset.writing; const a = document.activeElement; if (a && a.blur) a.blur(); flushSave() }
 function go(dir) {
@@ -358,7 +358,7 @@ function openYear(y) {
 }
 function ecardHTML(e, mi) {
   const [c] = MONTH_COLORS[mi]
-  if (e.type === 'text') return `<div class="ecard" role="button" tabindex="0" data-id="${e.id}"><span class="fold"></span><div class="etop"><span class="ic">${I.pen}</span>${starBtn(e)}</div><span class="kind">${t('paper')}</span><b class="${e.title ? '' : 'faded'}">${esc(titleOf(e))}</b><span class="pv">${esc((e.body || '').slice(0, 140))}</span><small>${fmtShort(e.created_at)}</small></div>`
+  if (e.type === 'text') return `<div class="ecard" role="button" tabindex="0" data-id="${e.id}"><span class="fold"></span><div class="etop"><span class="ic">${I.pen}</span>${starBtn(e)}</div><span class="kind">${t('paper')}</span><b class="${e.title || firstLine(e) ? '' : 'faded'}">${esc(titleOf(e))}</b><span class="pv">${esc((e.body || '').slice(0, 140))}</span><small>${fmtShort(e.created_at)}</small></div>`
   return `<div class="ecard" role="button" tabindex="0" data-id="${e.id}"><div class="etop"><span class="ic">${I.mic}</span>${starBtn(e)}</div><span class="kind">${t('cassette')}</span>${cassetteSVG(c, darken(c, .2), 'mini')}<b class="${e.title ? '' : 'faded'}">${esc(titleOf(e))}</b><span class="dur">${fmtDur(e.duration_sec)}</span><small>${fmtShort(e.created_at)}</small></div>`
 }
 function buildMonths() {
@@ -427,10 +427,10 @@ function openEntry(e) {
   openE = e
   const mi = new Date(e.created_at).getMonth(), [c] = MONTH_COLORS[mi]
   if (e.type === 'text') {
-    $('pageIn').innerHTML = `<div class="pg" style="--month:${c}"><div class="crease"></div>${starBtn(e, 'ovstar')}<div class="when">${fmtWhen(e.created_at)}</div><input class="pgtitle" id="pgTitle" type="text" maxlength="80" autocomplete="off" dir="auto" placeholder="${esc(t('titleOptional'))}" aria-label="${esc(t('titleOptional'))}"><textarea class="pgtext" id="pgText" dir="auto" placeholder="${esc(t('writeHere'))}" aria-label="${esc(t('writeHere'))}"></textarea></div>`
-    const pt = $('pgTitle'), px = $('pgText'); pt.value = e.title || ''; px.value = e.body || ''
+    $('pageIn').innerHTML = `<div class="pg" style="--month:${c}"><div class="crease"></div>${starBtn(e, 'ovstar')}<div class="when">${fmtWhen(e.created_at)}</div><textarea class="pgtext" id="pgText" dir="auto" placeholder="${esc(t('writeHere'))}" aria-label="${esc(t('writeHere'))}"></textarea></div>`
+    const px = $('pgText'); px.value = e.body || ''
     const q = () => { clearTimeout(pT); pT = setTimeout(() => { pT = null; saveEntry(e) }, 1000) }
-    pt.oninput = () => { e.title = pt.value; q() }; px.oninput = () => { e.body = px.value; q() }
+    px.oninput = () => { e.body = px.value; q() }
     $('pageIn').querySelector('[data-star]').onclick = ev => toggleFav(e, ev.currentTarget)
     app.dataset.entry = 'page'
   } else {
@@ -476,7 +476,7 @@ function renderFavs() {
   let h = ''
   for (const e of list) {
     const mi = new Date(e.created_at).getMonth(), [c, f] = MONTH_COLORS[mi]
-    h += `<div class="frow" role="button" tabindex="0" data-id="${e.id}"><span class="dot" style="background:${c};color:${f}">${e.type === 'text' ? I.pen : I.mic}</span><span class="tx"><b class="${e.title ? '' : 'faded'}">${esc(titleOf(e))}</b><small>${monthName(mi)} · ${fmtShort(e.created_at)}${e.type === 'audio' ? ' · ' + fmtDur(e.duration_sec) : ''}</small></span>${starBtn(e)}</div>`
+    h += `<div class="frow" role="button" tabindex="0" data-id="${e.id}"><span class="dot" style="background:${c};color:${f}">${e.type === 'text' ? I.pen : I.mic}</span><span class="tx"><b class="${e.title || (e.type === 'text' && firstLine(e)) ? '' : 'faded'}">${esc(titleOf(e))}</b><small>${monthName(mi)} · ${fmtShort(e.created_at)}${e.type === 'audio' ? ' · ' + fmtDur(e.duration_sec) : ''}</small></span>${starBtn(e)}</div>`
   }
   $('flist').innerHTML = h || `<div class="fempty">${t('favEmpty')}</div>`
   $('flist').querySelectorAll('.frow').forEach(r => {
