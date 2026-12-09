@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<title>فَصْل</title>
+<meta name="claude:search" content="FASL is a calm personal archive app in Arabic and English for writing papers and recording voice cassettes, kept in a timeline of years and coloured month chapters. A closed navy notebook opens into a writing card; recordings appear as cassettes. Like a private journal or diary app.">
+<meta name="theme-color" content="#F3F1EC" id="themeColor">
+<meta name="description" content="فَصْل: أرشيفك الخاص للكتابة والتسجيلات الصوتية.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="فَصْل">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&family=Lexend:wght@300;400;500;600&display=swap">
+</head>
+<body>
+<div id="frame">
+<main class="app" id="app" data-view="home" data-gate="boot">
+  <!-- top bar on home -->
+  <div class="topbar" id="topbar"><span class="brand"><span class="logo" data-logo></span><b data-t="appName"></b></span><span class="date" id="date"></span></div>
+  <h1 id="headline"></h1>
+
+  <div class="stage">
+    <button class="nb" id="nb" data-tl="openNotebook">
+      <span class="inside"></span>
+      <span class="cover">
+        <span class="face front">
+          <span class="label"><b data-t="thisIsFasl"></b><small id="byline"></small></span>
+        </span>
+        <span class="face backf"></span>
+      </span>
+    </button>
+  </div>
+
+  <div class="tape" id="tape">
+    <svg viewBox="0 0 320 210" aria-hidden="true">
+      <rect x="4" y="6" width="312" height="196" rx="16" style="fill:var(--month)"/>
+      <circle cx="18" cy="20" r="4" style="fill:var(--month-deep)"/><circle cx="302" cy="20" r="4" style="fill:var(--month-deep)"/><circle cx="18" cy="188" r="4" style="fill:var(--month-deep)"/><circle cx="302" cy="188" r="4" style="fill:var(--month-deep)"/>
+      <rect x="26" y="26" width="268" height="104" rx="8" fill="#F3F1EC"/>
+      <rect x="82" y="80" width="156" height="40" rx="20" fill="#292929"/>
+      <g class="reel"><circle cx="110" cy="100" r="13" fill="#F3F1EC"/><path d="M110 88v24M98 100h24M101.5 91.5l17 17M118.5 91.5l-17 17" stroke="#292929" stroke-width="2.5"/></g>
+      <g class="reel"><circle cx="210" cy="100" r="13" fill="#F3F1EC"/><path d="M210 88v24M198 100h24M201.5 91.5l17 17M218.5 91.5l-17 17" stroke="#292929" stroke-width="2.5"/></g>
+      <path d="M96 202l14-44h100l14 44z" style="fill:var(--month-deep)"/>
+      <circle cx="128" cy="180" r="4" fill="#F3F1EC"/><circle cx="192" cy="180" r="4" fill="#F3F1EC"/>
+    </svg>
+    <input class="tapetitle" id="tapeTitle" type="text" data-tp="tapeTitle" data-tl="tapeTitle" maxlength="40" autocomplete="off" dir="auto">
+    <div class="timer" id="timer">0:00 / 10:00</div>
+  </div>
+  <div class="tray">
+    <button class="go" id="tapeGo" data-tl="startRec"></button>
+    <button class="stop" id="tapeStop" data-tl="stopRec" disabled><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+  </div>
+  <button class="tapeback" id="tapeBack" data-tl="back"></button>
+
+  <div class="pill pill2">
+    <button class="w" id="btnWrite"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg><span data-t="write"></span></button>
+    <button class="r" id="btnRecord"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg><span data-t="record"></span></button>
+  </div>
+
+  <nav class="tabs" id="tabs">
+    <button id="tabHome" aria-current="page"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5L12 4l8 7.5V20h-5v-6H9v6H4z"/></svg><span data-t="tabHome"></span></button>
+    <button id="tabFav"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.9 6.8 19.7l1-5.9L3.5 9.7l5.9-.8L12 3.5z"/></svg><span data-t="tabFav"></span></button>
+    <button id="tabChap"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="16" rx="1"/><path d="M14.5 6.2l4.2-1 3 12.6-4.2 1z"/></svg><span data-t="tabChap"></span></button>
+    <button id="tabSet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg><span data-t="tabSet"></span></button>
+  </nav>
+
+  <!-- notebook browse / write -->
+  <section class="browse">
+    <button class="back" id="back" data-tl="closeNotebook"></button>
+    <span class="savestate" id="saveState"></span>
+    <div class="cardwrap" id="wrap"><div class="card" id="card"></div></div>
+    <div class="sheet" id="sheet">
+      <button class="grab" id="grab" data-tl="expandMonth"><i></i></button>
+      <div class="sh-head"><b id="sheetTitle"></b><button class="today" id="today" data-tl="backToday"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/></svg></button></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- chapters -->
+  <section class="chap">
+    <div class="years" id="years"></div>
+    <div class="railhead" id="railHead"><button class="yearpill" id="yearPill"></button></div>
+    <div class="rail" id="rail"></div>
+    <div class="raildots" id="railDots"></div>
+  </section>
+
+  <section class="favs"><h2 data-t="favorites"></h2><p class="sub" data-t="favoritesSub"></p><div class="flist" id="flist"></div></section>
+
+  <section class="setv"><h2 data-t="settings"></h2>
+    <div class="slist">
+      <div class="grp">
+        <button class="row" id="rowName"><span class="lb"><b data-t="name"></b></span><span class="val" id="valName"></span></button>
+      </div>
+      <div class="grp">
+        <div class="row"><span class="lb"><b data-t="uiLang"></b></span><span class="seg" id="segLang"><button data-v="ar">العربية</button><button data-v="en">English</button></span></div>
+        <div class="row"><span class="lb"><b data-t="theme"></b></span><span class="seg" id="segTheme"><button data-v="light" data-t="light"></button><button data-v="dark" data-t="dark"></button><button data-v="auto" data-t="auto"></button></span></div>
+      </div>
+      <div class="grp">
+        <div class="row"><span class="lb"><b data-t="appLock"></b><small data-t="appLockSub"></small></span><button class="sw" id="swPin" role="switch" aria-checked="false" data-tl="appLock"></button></div>
+        <button class="row dim" id="rowPin"><span class="lb"><b data-t="changePin"></b></span><span class="chev"></span></button>
+      </div>
+      <div class="grp acc">
+        <div class="row"><span class="lb"><b data-t="email"></b></span><span class="val" dir="ltr" id="valEmail"></span></div>
+        <button class="row" id="rowPass"><span class="lb"><b data-t="changePassword"></b></span><span class="chev"></span></button>
+      </div>
+      <div class="sbtns"><button class="out" id="btnOut" data-t="signOut"></button><button class="del" id="btnDel" data-t="deleteAccount"></button></div>
+      <div class="snote" data-t="deleteNote"></div>
+      <div class="snote ver" data-t="version"></div>
+    </div>
+  </section>
+
+  <div class="ov" id="pageov"><div class="in" id="pageIn"></div><button class="ovback" id="pageBack" data-tl="back"></button><button class="ovdel" id="pageDel" data-tl="delete"></button></div>
+  <div class="ov" id="playerov"><div class="in" id="playerIn"></div><button class="ovback" id="playerBack" data-tl="back"></button><button class="ovdel" id="playerDel" data-tl="delete"></button></div>
+
+  <!-- gates: onboarding, auth, verify, lock -->
+  <section class="gate" id="gateOnboard">
+    <button class="skip" id="obSkip" data-t="skip"></button>
+    <div class="obtrack" id="obTrack"></div>
+    <div class="obdots" id="obDots"><i></i><i></i><i></i></div>
+    <button class="bigbtn" id="obNext" data-t="next"></button>
+  </section>
+
+  <section class="gate" id="gateAuth">
+    <div class="gbrand"><span class="logo big" data-logo></span><b data-t="appName"></b></div>
+    <form class="form" id="authForm" novalidate>
+      <h3 id="authTitle"></h3>
+      <label class="fld" id="fldName"><span data-t="name"></span><input id="inName" type="text" autocomplete="name" maxlength="40" dir="auto"></label>
+      <label class="fld"><span data-t="email"></span><input id="inEmail" type="email" inputmode="email" autocomplete="email" dir="ltr" autocapitalize="off" spellcheck="false"></label>
+      <small class="ferr" id="errEmail"></small>
+      <label class="fld" id="fldPass"><span data-t="password"></span><input id="inPass" type="password" autocomplete="current-password" dir="ltr" minlength="8"></label>
+      <small class="ferr" id="errForm"></small>
+      <button class="bigbtn" id="authGo" type="submit"></button>
+      <button class="link" id="authForgot" type="button" data-t="forgotPassword"></button>
+      <p class="swap"><span id="authSwapQ"></span> <button class="link" id="authSwap" type="button"></button></p>
+    </form>
+  </section>
+
+  <section class="gate" id="gateVerify">
+    <div class="gbrand"><span class="logo big" data-logo></span><b data-t="appName"></b></div>
+    <div class="vbox">
+      <svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5"/></svg>
+      <h3 data-t="checkEmail"></h3>
+      <p><span data-t="checkEmailSub"></span><br><b dir="ltr" id="verifyEmail"></b></p>
+      <button class="bigbtn" id="vDone" data-t="iConfirmed"></button>
+      <button class="ghost" id="vResend"></button>
+      <button class="link" id="vChange" data-t="changeEmail"></button>
+    </div>
+  </section>
+
+  <section class="gate" id="gateLock">
+    <div class="gbrand"><span class="logo big" data-logo></span><b data-t="appName"></b></div>
+    <h3 data-t="pinTitle"></h3><p class="lsub" data-t="pinSub"></p>
+    <div class="dots" id="lockDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pad" id="lockPad"></div>
+    <button class="link" id="lockForgot" data-t="forgotPin"></button>
+  </section>
+
+  <div class="dim2" id="dim2"></div>
+  <div class="msheet" id="msheet" role="dialog" aria-modal="true"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="badge" id="netBadge"></div>
+</main>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
