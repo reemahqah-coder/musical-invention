@@ -134,7 +134,7 @@ function setTab() {
 new MutationObserver(setTab).observe(app, { attributes: true, attributeFilter: ['data-view'] })
 
 /* ---------- notebook (write) ---------- */
-let pages = [], idx = 0, busy = false, expanded = false, saveT = null, chT = null
+let pages = [], idx = 0, busy = false, expanded = false, saveT = null
 const headline = $('headline'), card = $('card')
 function newDraft() { return { id: uuid(), type: 'text', title: '', body: '', is_favorite: false, created_at: new Date().toISOString(), _new: true } }
 function openNotebook() {
@@ -144,10 +144,9 @@ function openNotebook() {
   idx = 0
   headline.style.opacity = 0
   setTimeout(() => {
-    const key = monthKey(now)
-    headline.innerHTML = `<input id="chTitle" class="chtitle" type="text" placeholder="${esc(t('chapterTitle'))}" aria-label="${esc(t('chapterTitle'))}" maxlength="40" autocomplete="off" dir="auto">`
-    const inp = $('chTitle'); inp.value = (profile && profile.chapter_titles && profile.chapter_titles[key]) || ''
-    inp.oninput = () => { clearTimeout(chT); chT = setTimeout(() => saveProfile({ chapter_titles: { ...((profile && profile.chapter_titles) || {}), [key]: inp.value.trim() } }), 800) }
+    headline.innerHTML = `<input id="chTitle" class="chtitle" type="text" placeholder="${esc(t('chapterTitle'))}" aria-label="${esc(t('chapterTitle'))}" maxlength="80" autocomplete="off" dir="auto">`
+    const inp = $('chTitle'); inp.value = (pages[idx] && pages[idx].title) || ''
+    inp.oninput = () => { const e = pages[idx]; if (!e) return; e.title = inp.value; queueSave(e) }
     headline.style.opacity = 1
   }, 500)
   app.dataset.view = 'spread'
@@ -186,11 +185,11 @@ function drawCard() {
   let body
   if (e.type === 'audio') body = `<div class="voice"><button class="play" id="play" aria-label="${esc(t('play'))}">${I.play}</button><div class="wave">${wave()}</div><span class="dur">${fmtDur(e.duration_sec)}</span></div>`
   else body = `<textarea class="ctext" id="cText" aria-label="${esc(t('writeHere'))}" placeholder="${esc(t('writeHere'))}" dir="auto"></textarea>`
-  card.innerHTML = `<div class="crease"></div>${starBtn(e, 'star')}<div class="body"><div class="when">${fmtWhen(e.created_at)}</div>${e.type === 'audio' ? `<input class="ctitle" id="cTitle" type="text" maxlength="80" autocomplete="off" dir="auto" aria-label="${esc(t('tapeTitle'))}" placeholder="${esc(t('untitledAudio'))}">` : ''}${body}</div>` +
+  card.innerHTML = `<div class="crease"></div>${starBtn(e, 'star')}<div class="body"><div class="when">${fmtWhen(e.created_at)}</div>${body}</div>` +
     `<button class="done" id="cDone">${t('done')}</button>` +
     `<div class="foot"><span class="hint">${e.type === 'audio' ? t('tapToListen') : t('tapToEdit')}</span><span class="nav"><button id="nx" aria-label="${esc(t('nextPage'))}">${rtl ? I.chevL : I.chevR}</button><span>${num(idx + 1)}/${num(pages.length)}</span><button id="pv" aria-label="${esc(t('prevPage'))}">${rtl ? I.chevR : I.chevL}</button></span></div>`
-  const ti = $('cTitle'), tx = $('cText')
-  if (ti) { ti.value = e.title || ''; ti.oninput = () => { e.title = ti.value; queueSave(e) } }
+  const tx = $('cText'), top = $('chTitle')
+  if (top) top.value = e.title || ''
   if (tx) { tx.value = e.body || ''; tx.oninput = () => { e.body = tx.value; queueSave(e) } }
   $('cDone').onclick = ev => { ev.stopPropagation(); endWriting() }
   $('nx').onclick = ev => { ev.stopPropagation(); go(1) }
@@ -363,10 +362,9 @@ function ecardHTML(e, mi) {
 function buildMonths() {
   const rail = $('rail'); let h = ''
   for (let i = 0; i < 12; i++) {
-    const [c, f] = MONTH_COLORS[i], list = entriesIn(curYear, i), key = curYear + '-' + String(i + 1).padStart(2, '0')
-    const ct = (profile && profile.chapter_titles && profile.chapter_titles[key]) || ''
+    const [c, f] = MONTH_COLORS[i], list = entriesIn(curYear, i)
     h += `<div class="mp${list.length ? '' : ' empty'}" data-i="${i}" role="button" tabindex="0" aria-label="${esc(monthName(i))}" style="background:${c};color:${f}">` +
-      `<div class="mname">${monthName(i)}</div><div class="mname2">${monthName(i)}</div>${ct ? `<div class="mtitle">${esc(ct)}</div>` : ''}<div class="mcount">${countLabel(list.length)}</div>` +
+      `<div class="mname">${monthName(i)}</div><div class="mname2">${monthName(i)}</div><div class="mcount">${countLabel(list.length)}</div>` +
       `<button class="mback" data-back aria-label="${esc(t('backToMonths'))}">${I.back}</button><div class="erail">${list.map(e => ecardHTML(e, i)).join('')}</div></div>`
   }
   rail.innerHTML = h
