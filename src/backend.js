@@ -20,6 +20,7 @@ function errCode(error) {
 }
 
 function supabaseBackend() {
+  let imagesReady = true
   const sb = createClient(URL_, KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } })
   const redirect = location.origin + location.pathname
   return {
@@ -54,12 +55,18 @@ function supabaseBackend() {
       if (!list.length) return
       const rows = list.map(e => ({
         id: e.id, user_id: uid, type: e.type, title: e.title || null, body: e.body ?? null,
-        audio_path: e.audio_path || null, duration_sec: e.duration_sec ?? null, is_favorite: !!e.is_favorite,
+        audio_path: e.audio_path || null, image_path: e.image_path || null, duration_sec: e.duration_sec ?? null, is_favorite: !!e.is_favorite,
         created_at: e.created_at, updated_at: e.updated_at, deleted: !!e.deleted,
       }))
-      const { error } = await sb.from('entries').upsert(rows)
+      let { error } = await sb.from('entries').upsert(rows)
+      // Server not updated for images yet: keep syncing everything else (the image stays on this device)
+      if (error && /image_path/.test(error.message || '')) {
+        ({ error } = await sb.from('entries').upsert(rows.map(({ image_path, ...r }) => r)))
+        if (!error) imagesReady = false
+      }
       if (error) throw error
     },
+    get imagesReady() { return imagesReady },
     async pullEntries(since) {
       let q = sb.from('entries').select('*').order('updated_at', { ascending: true }).limit(1000)
       if (since) q = q.gt('updated_at', since)
@@ -80,12 +87,24 @@ function supabaseBackend() {
       return data
     },
     async deleteAudio(path) { await sb.storage.from('audio').remove([path]) },
+    async uploadImage(uid, id, blob) {
+      const path = `${uid}/${id}-${Date.now().toString(36)}.jpg`
+      const { error } = await sb.storage.from('images').upload(path, blob, { upsert: true, contentType: 'image/jpeg' })
+      if (error) { imagesReady = false; throw error }
+      return path
+    },
+    async downloadImage(path) {
+      const { data, error } = await sb.storage.from('images').download(path)
+      if (error) throw error
+      return data
+    },
+    async deleteImage(path) { const { error } = await sb.storage.from('images').remove([].concat(path)); if (error) throw error },
     async deleteAccount(uid) {
-      // remove every audio file in the person's folder, then the auth user (cascades rows)
-      for (;;) {
-        const { data } = await sb.storage.from('audio').list(uid, { limit: 100 })
+      // remove every audio file and image in the person's folder, then the auth user (cascades rows)
+      for (const bucket of ['audio', 'images']) for (;;) {
+        const { data } = await sb.storage.from(bucket).list(uid, { limit: 100 })
         if (!data || !data.length) break
-        const { error } = await sb.storage.from('audio').remove(data.map(f => `${uid}/${f.name}`))
+        const { error } = await sb.storage.from(bucket).remove(data.map(f => `${uid}/${f.name}`))
         if (error) break
       }
       const { error } = await sb.rpc('delete_my_account')
@@ -114,6 +133,7 @@ function localBackend() {
     async updateProfile(uid, patch) { const p = (await store.get('localProfile')) || { id: 'local' }; await store.set('localProfile', { ...p, ...patch }) },
     async pushEntries() {}, async pullEntries() { return [] },
     async uploadAudio() { return null }, async downloadAudio() { throw new Error('local') }, async deleteAudio() {},
+    imagesReady: false, async uploadImage() { return null }, async downloadImage() { throw new Error('local') }, async deleteImage() {},
     async deleteAccount() { await store.wipe() },
   }
 }
