@@ -21,6 +21,7 @@ create table if not exists public.entries (
   title text,
   body text,
   audio_path text,
+  image_path text,
   duration_sec integer,
   is_favorite boolean not null default false,
   created_at timestamptz not null,
@@ -75,7 +76,24 @@ create policy "audio own update" on storage.objects for update
 create policy "audio own delete" on storage.objects for delete
   using (bucket_id = 'audio' and (storage.foldername(name))[1] = auth.uid()::text);
 
--- 6) Delete account: the app first removes the person's audio files, then calls this.
+-- 5b) Images inside papers (also adds the column on older setups)
+alter table public.entries add column if not exists image_path text;
+insert into storage.buckets (id, name, public) values ('images','images', false)
+  on conflict (id) do nothing;
+drop policy if exists "images own read" on storage.objects;
+drop policy if exists "images own insert" on storage.objects;
+drop policy if exists "images own update" on storage.objects;
+drop policy if exists "images own delete" on storage.objects;
+create policy "images own read" on storage.objects for select
+  using (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "images own insert" on storage.objects for insert
+  with check (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "images own update" on storage.objects for update
+  using (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "images own delete" on storage.objects for delete
+  using (bucket_id = 'images' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- 6) Delete account: the app first removes the person's audio files and images, then calls this.
 --    Deleting the auth user cascades to profiles and entries.
 create or replace function public.delete_my_account()
 returns void language plpgsql security definer set search_path = public as $$

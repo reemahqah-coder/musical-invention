@@ -219,3 +219,27 @@ h1 .chtitle{font-weight:600}
 .card .ctext{margin-top:14px}.pgtext{margin-top:14px}
 .app[data-writing] h1 .chtitle{pointer-events:none}
 .app:is([data-view=settle],[data-view=browse]) h1 .chtitle{display:block;width:calc(100% - 150px);margin:0 auto;padding:0}
+
+/* image inside a paper: add button (top corner, like an attach icon) + image above the text */
+.addimg{position:absolute;top:18px;inset-inline-start:18px;z-index:2;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--muted);background:var(--cream)}
+.addimg.has{color:var(--btn)}
+.card .addimg{opacity:0;pointer-events:none;transition:opacity .4s}
+.app[data-view=browse][data-writing] .card .addimg{opacity:1;pointer-events:auto;transition-delay:.35s}
+.app[data-view=browse][data-writing] .card .done{inset-inline-start:64px}
+.pg .addimg{top:14px;inset-inline-start:14px}
+.pg .when{margin-top:18px}
+.pimg{display:block;flex:none;width:100%;height:150px;margin-top:12px;padding:0;border:0;border-radius:12px;overflow:hidden;background:var(--sunk);cursor:zoom-in}
+.pimg img{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .3s}
+.pimg.on img{opacity:1}
+.pimg.missing{display:flex;align-items:center;justify-content:center}
+.card .pimg{height:120px}
+.app[data-view=browse][data-writing] .card .pimg{height:200px}
+.pg .pimg{height:170px}
+.imgview{position:absolute;inset:0;z-index:35;background:rgba(20,19,19,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .3s}
+.app[data-img] .imgview{opacity:1;pointer-events:auto}
+.ivx{position:absolute;top:22px;inset-inline-end:20px;width:40px;height:40px;border-radius:50%;background:rgba(243,241,236,.14);color:#F3F1EC;display:flex;align-items:center;justify-content:center}
+.ivpic{flex:1;width:100%;display:flex;align-items:center;justify-content:center;padding:76px 20px 12px;min-height:0}
+.ivpic img{max-width:100%;max-height:100%;border-radius:10px;object-fit:contain}
+.ivbtns{display:flex;gap:10px;padding:8px 20px 40px}
+.ivbtns button{padding:11px 20px;border-radius:999px;background:#F3F1EC;color:#2F3744;font-size:14px;font-weight:600}
+.ivbtns .del{background:transparent;color:#F3F1EC;border:1px solid rgba(243,241,236,.35)}

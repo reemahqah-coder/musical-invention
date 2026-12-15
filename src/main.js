@@ -25,6 +25,8 @@ const I = {
   rec: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>',
   stop: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>',
   chevL: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>',
+  img: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M20.5 15.5l-4.5-4.5-8 8"/></svg>',
+  close: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   chevR: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
 }
 // FASL pixel logo: 7x7 page with a folded corner
@@ -111,7 +113,7 @@ async function deleteEntry(e) {
   e.deleted = true
   await saveEntry(e)
   entries = entries.filter(x => x.id !== e.id)
-  if (LOCAL) { await store.removeEntry(e.id); await store.removeAudio(e.id) }
+  if (LOCAL) { await store.removeEntry(e.id); await store.removeAudio(e.id); await store.removeImage(e.id) }
 }
 async function saveProfile(patch) {
   profile = { ...(profile || {}), ...patch }
@@ -132,6 +134,91 @@ function setTab() {
   $(v === 'settings' ? 'tabSet' : v === 'favs' ? 'tabFav' : chap ? 'tabChap' : 'tabHome').setAttribute('aria-current', 'page')
 }
 new MutationObserver(setTab).observe(app, { attributes: true, attributeFilter: ['data-view'] })
+
+/* ---------- image inside a paper (shown only when the paper is open, above the text) ---------- */
+function hasImg(e) { return !!(e && (e.image_local || e.image_path)) }
+function imgSlot(e) { return hasImg(e) ? `<button class="pimg" data-img aria-label="${esc(t('viewImage'))}"><img alt=""></button>` : '' }
+function addImgBtn(e) { return `<button class="addimg${hasImg(e) ? ' has' : ''}" data-addimg aria-label="${esc(t('addImage'))}">${I.img}</button>` }
+const imgUrls = new Map()
+async function imgBlob(e) {
+  let b = await store.getImage(e.id)
+  if (!b && e.image_path) { try { b = await backend.downloadImage(e.image_path); await store.putImage(e.id, b) } catch { b = null } }
+  return b
+}
+async function imgUrl(e) {
+  const key = e.id + '|' + (e.image_path || 'local')
+  if (imgUrls.has(key)) return imgUrls.get(key)
+  const b = await imgBlob(e); if (!b) return null
+  for (const [k, u] of imgUrls) if (k.startsWith(e.id + '|')) { URL.revokeObjectURL(u); imgUrls.delete(k) }
+  const u = URL.createObjectURL(b); imgUrls.set(key, u); return u
+}
+function forgetImgUrl(e) { for (const [k, u] of imgUrls) if (k.startsWith(e.id + '|')) { URL.revokeObjectURL(u); imgUrls.delete(k) } }
+// Shrink a photo on the device before saving: long side up to 1600px, JPEG, about 300-500 KB
+async function compressImage(file) {
+  const src = URL.createObjectURL(file)
+  try {
+    const im = new Image(); im.decoding = 'async'; im.src = src
+    await im.decode()
+    let max = 1600, q = 0.82, out = null
+    for (let i = 0; i < 6; i++) {
+      const k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight))
+      const w = Math.round(im.naturalWidth * k), h = Math.round(im.naturalHeight * k)
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h
+      const cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, w, h); cx.drawImage(im, 0, 0, w, h)
+      out = await new Promise(r => cv.toBlob(r, 'image/jpeg', q))
+      if (!out || out.size <= 500 * 1024) break
+      if (q > 0.66) q -= 0.08; else max = Math.round(max * 0.8)
+    }
+    if (!out) throw new Error('encode')
+    return out
+  } finally { URL.revokeObjectURL(src) }
+}
+const imgInput = document.createElement('input')
+imgInput.type = 'file'; imgInput.accept = 'image/*'; imgInput.hidden = true
+document.body.appendChild(imgInput)
+function pickImage(e, redraw) {
+  imgInput.value = ''
+  imgInput.onchange = async () => {
+    const f = imgInput.files && imgInput.files[0]; if (!f) return
+    let blob
+    try { blob = await compressImage(f) } catch { return say(t('imageFailed')) }
+    await store.putImage(e.id, blob)
+    forgetImgUrl(e)
+    if (e.image_path) e.image_trash = [...(e.image_trash || []), e.image_path]
+    e.image_path = null; e.image_local = true
+    if (e._new) delete e._new
+    await saveEntry(e)
+    redraw(); say(t('imageAdded'))
+  }
+  imgInput.click()
+}
+async function removeImage(e, redraw) {
+  if (e.image_path) e.image_trash = [...(e.image_trash || []), e.image_path]
+  e.image_path = null; e.image_local = false
+  forgetImgUrl(e); await store.removeImage(e.id)
+  await saveEntry(e)
+  redraw(); say(t('imageRemoved'))
+}
+function bindImg(root, e, redraw) {
+  const add = root.querySelector('[data-addimg]')
+  if (add) add.onclick = ev => { ev.stopPropagation(); hasImg(e) ? viewImage(e, redraw) : pickImage(e, redraw) }
+  const slot = root.querySelector('[data-img]'); if (!slot) return
+  slot.onclick = ev => { ev.stopPropagation(); viewImage(e, redraw) }
+  const im = slot.querySelector('img')
+  imgUrl(e).then(u => { if (u) { im.src = u; im.onload = () => slot.classList.add('on') } else slot.classList.add('missing') })
+}
+function viewImage(e, redraw) {
+  const v = $('imgView')
+  v.innerHTML = `<button class="ivx" id="ivClose" aria-label="${esc(t('close'))}">${I.close}</button><div class="ivpic"><img alt="" id="ivImg"></div><div class="ivbtns"><button id="ivChange">${t('changeImage')}</button><button class="del" id="ivRemove">${t('removeImage')}</button></div>`
+  imgUrl(e).then(u => { if (u) $('ivImg').src = u; else say(t('imageMissing')) })
+  const close = () => { delete app.dataset.img }
+  $('ivClose').onclick = close
+  v.onclick = ev => { if (ev.target === v || ev.target.classList.contains('ivpic')) close() }
+  $('ivChange').onclick = () => { close(); pickImage(e, redraw) }
+  $('ivRemove').onclick = () => confirmSheet(t('removeImageQ'), t('removeImageSub'), t('removeImage'), () => { close(); removeImage(e, redraw) })
+  app.dataset.img = '1'
+}
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && app.dataset.img) delete app.dataset.img })
 
 /* ---------- notebook (write) ---------- */
 let pages = [], idx = 0, busy = false, expanded = false, saveT = null
@@ -160,7 +247,7 @@ function flushSave() {
 }
 async function persistPage(e) {
   if (e.type !== 'text') return saveEntry(e)
-  const empty = !(e.body || '').trim() && !(e.title || '').trim()
+  const empty = !(e.body || '').trim() && !(e.title || '').trim() && !hasImg(e)
   if (e._new && empty) return // empty paper is not saved
   if (e._new) delete e._new
   await saveEntry(e)
@@ -172,7 +259,7 @@ function queueSave(e) {
 }
 function starBtn(e, cls = '') { return `<button class="fav ${cls}${e.is_favorite ? ' on' : ''}" data-star aria-label="${esc(t('fav'))}" aria-pressed="${e.is_favorite ? 'true' : 'false'}">${I.star}</button>` }
 async function toggleFav(e, btn) {
-  if (e._new && !(e.title || '').trim() && !(e.body || '').trim()) return
+  if (e._new && !(e.title || '').trim() && !(e.body || '').trim() && !hasImg(e)) return
   e.is_favorite = !e.is_favorite
   if (e._new) delete e._new
   await saveEntry(e)
@@ -184,8 +271,8 @@ function drawCard() {
   const e = pages[idx], rtl = getLang() === 'ar'
   let body
   if (e.type === 'audio') body = `<div class="voice"><button class="play" id="play" aria-label="${esc(t('play'))}">${I.play}</button><div class="wave">${wave()}</div><span class="dur">${fmtDur(e.duration_sec)}</span></div>`
-  else body = `<textarea class="ctext" id="cText" aria-label="${esc(t('writeHere'))}" placeholder="${esc(t('writeHere'))}" dir="auto"></textarea>`
-  card.innerHTML = `<div class="crease"></div>${starBtn(e, 'star')}<div class="body"><div class="when">${fmtWhen(e.created_at)}</div>${body}</div>` +
+  else body = `${imgSlot(e)}<textarea class="ctext" id="cText" aria-label="${esc(t('writeHere'))}" placeholder="${esc(t('writeHere'))}" dir="auto"></textarea>`
+  card.innerHTML = `<div class="crease"></div>${starBtn(e, 'star')}${e.type === 'text' ? addImgBtn(e) : ''}<div class="body"><div class="when">${fmtWhen(e.created_at)}</div>${body}</div>` +
     `<button class="done" id="cDone">${t('done')}</button>` +
     `<div class="foot"><span class="hint">${e.type === 'audio' ? t('tapToListen') : t('tapToEdit')}</span><span class="nav"><button id="nx" aria-label="${esc(t('nextPage'))}">${rtl ? I.chevL : I.chevR}</button><span>${num(idx + 1)}/${num(pages.length)}</span><button id="pv" aria-label="${esc(t('prevPage'))}">${rtl ? I.chevR : I.chevL}</button></span></div>`
   const tx = $('cText'), top = $('chTitle')
@@ -196,6 +283,7 @@ function drawCard() {
   $('pv').onclick = ev => { ev.stopPropagation(); go(-1) }
   card.querySelector('[data-star]').onclick = ev => { ev.stopPropagation(); toggleFav(e, ev.currentTarget) }
   const p = $('play'); if (p) p.onclick = ev => { ev.stopPropagation(); playInline(e, p) }
+  if (e.type === 'text') bindImg(card, e, () => { if (pages[idx] === e) drawCard() })
   drawSheet()
 }
 card.addEventListener('focusin', ev => { if (ev.target.matches('textarea') || false) startWriting() })
@@ -424,11 +512,12 @@ function openEntry(e) {
   openE = e
   const mi = new Date(e.created_at).getMonth(), [c] = MONTH_COLORS[mi]
   if (e.type === 'text') {
-    $('pageIn').innerHTML = `<div class="pg" style="--month:${c}"><div class="crease"></div>${starBtn(e, 'ovstar')}<div class="when">${fmtWhen(e.created_at)}</div><textarea class="pgtext" id="pgText" dir="auto" placeholder="${esc(t('writeHere'))}" aria-label="${esc(t('writeHere'))}"></textarea></div>`
+    $('pageIn').innerHTML = `<div class="pg" style="--month:${c}"><div class="crease"></div>${starBtn(e, 'ovstar')}${addImgBtn(e)}<div class="when">${fmtWhen(e.created_at)}</div>${imgSlot(e)}<textarea class="pgtext" id="pgText" dir="auto" placeholder="${esc(t('writeHere'))}" aria-label="${esc(t('writeHere'))}"></textarea></div>`
     const px = $('pgText'); px.value = e.body || ''
     const q = () => { clearTimeout(pT); pT = setTimeout(() => { pT = null; saveEntry(e) }, 1000) }
     px.oninput = () => { e.body = px.value; q() }
     $('pageIn').querySelector('[data-star]').onclick = ev => toggleFav(e, ev.currentTarget)
+    bindImg($('pageIn'), e, () => { if (openE === e) { const v = px.value; openEntry(e); $('pgText').value = v } })
     app.dataset.entry = 'page'
   } else {
     $('playerIn').innerHTML = `<div class="pl" id="pl">${cassetteSVG(c, darken(c, .2))}<input class="ptitle" id="plTitle" type="text" maxlength="40" autocomplete="off" dir="auto" placeholder="${esc(t('untitledAudio'))}" aria-label="${esc(t('tapeTitle'))}"><div class="ptray"><button class="go" id="plGo" aria-label="${esc(t('play'))}">${I.play}</button><button class="stop" id="plStop" aria-label="${esc(t('stopRec'))}">${I.stop}</button></div><div class="scrub"><span id="plCur">${fmtDur(0)}</span><input type="range" id="plSeek" min="0" max="${e.duration_sec || 1}" step="0.1" value="0" aria-label="seek"><span>${fmtDur(e.duration_sec)}</span></div><div class="pwhen">${fmtWhen(e.created_at)}</div>${starBtn(e)}</div>`

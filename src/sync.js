@@ -43,17 +43,41 @@ export async function syncNow(onPulled) {
         await store.putEntry(e)
       }
     }
+    // 1b) upload images that only exist on this device, and clear replaced/removed ones
+    if (backend.imagesReady) for (const e of all) {
+      if (e.deleted) continue
+      try {
+        if (e.image_local && !e.image_path) {
+          const blob = await store.getImage(e.id)
+          if (!blob) { e.image_local = false; await store.putEntry(e); continue }
+          const path = await backend.uploadImage(uid, e.id, blob)
+          const cur = (await store.allEntries()).find(x => x.id === e.id)
+          if (!cur || !cur.image_local || cur.image_path) { await backend.deleteImage(path); continue } // changed meanwhile
+          cur.image_path = path; cur.image_local = false; cur.dirty = true
+          await store.putEntry(cur)
+        }
+      } catch (err) { console.warn('image upload failed', err) }
+    }
+    for (const e of await store.allEntries()) {
+      if (!e.image_trash || !e.image_trash.length) continue
+      try {
+        await backend.deleteImage(e.image_trash)
+        const cur = (await store.allEntries()).find(x => x.id === e.id)
+        if (cur) { cur.image_trash = (cur.image_trash || []).filter(p => !e.image_trash.includes(p)); await store.putEntry(cur) }
+      } catch {}
+    }
     // 2) push changed rows
     all = await store.allEntries()
     const dirty = all.filter(e => e.dirty)
     syncState.pending = dirty.length; emit()
     if (dirty.length) {
       for (const e of dirty) if (e.deleted && e.audio_path) { try { await backend.deleteAudio(e.audio_path) } catch {} }
+      for (const e of dirty) if (e.deleted && e.image_path) { try { await backend.deleteImage(e.image_path) } catch {} }
       await backend.pushEntries(uid, dirty)
       for (const e of dirty) {
         const cur = (await store.allEntries()).find(x => x.id === e.id)
         if (!cur || cur.updated_at !== e.updated_at) continue // edited again meanwhile
-        if (e.deleted) { await store.removeEntry(e.id); await store.removeAudio(e.id) }
+        if (e.deleted) { await store.removeEntry(e.id); await store.removeAudio(e.id); await store.removeImage(e.id) }
         else await store.putEntry({ ...cur, dirty: false })
       }
     }
@@ -68,8 +92,11 @@ export async function syncNow(onPulled) {
         if (r.updated_at > max) max = r.updated_at
         const l = local.get(r.id)
         if (l && l.dirty && l.updated_at >= r.updated_at) continue
-        if (r.deleted) { await store.removeEntry(r.id); await store.removeAudio(r.id); continue }
-        if (!l || r.updated_at >= l.updated_at) await store.putEntry({ ...r, dirty: false })
+        if (r.deleted) { await store.removeEntry(r.id); await store.removeAudio(r.id); await store.removeImage(r.id); continue }
+        if (!l || r.updated_at >= l.updated_at) {
+          if (l && (l.image_path || null) !== (r.image_path || null)) await store.removeImage(r.id) // image changed on another device
+          await store.putEntry({ ...r, dirty: false })
+        }
       }
       await store.set('lastPull:' + uid, max)
       onPulled && onPulled()

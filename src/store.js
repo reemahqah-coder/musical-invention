@@ -1,9 +1,9 @@
 // Local-first storage in IndexedDB. Everything is written here first; sync.js pushes it to the server.
-const DB_NAME = 'fasl', VER = 1
+const DB_NAME = 'fasl', VER = 2
 let dbp = null
 
 // In-memory fallback when IndexedDB is unavailable (private mode, sandboxed previews)
-const mem = { entries: new Map(), audio: new Map(), kv: new Map() }
+const mem = { entries: new Map(), audio: new Map(), images: new Map(), kv: new Map() }
 let useMem = false
 function memStore(name) {
   const m = mem[name]
@@ -25,6 +25,7 @@ function open() {
       if (!db.objectStoreNames.contains('entries')) db.createObjectStore('entries', { keyPath: 'id' })
       if (!db.objectStoreNames.contains('audio')) db.createObjectStore('audio')
       if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv')
+      if (!db.objectStoreNames.contains('images')) db.createObjectStore('images')
     }
     r.onsuccess = () => res(r.result)
     r.onerror = () => { useMem = true; res(null) }
@@ -50,10 +51,13 @@ export const store = {
   async getAudio(id) { return tx('audio', 'readonly', s => req(s.get(id))) },
   async putAudio(id, blob) { return tx('audio', 'readwrite', s => req(s.put(blob, id))) },
   async removeAudio(id) { return tx('audio', 'readwrite', s => req(s.delete(id))) },
+  async getImage(id) { return tx('images', 'readonly', s => req(s.get(id))) },
+  async putImage(id, blob) { return tx('images', 'readwrite', s => req(s.put(blob, id))) },
+  async removeImage(id) { return tx('images', 'readwrite', s => req(s.delete(id))) },
   async get(k) { return tx('kv', 'readonly', s => req(s.get(k))) },
   async set(k, v) { return tx('kv', 'readwrite', s => req(s.put(v, k))) },
   async wipe() {
-    for (const n of ['entries', 'audio', 'kv']) await tx(n, 'readwrite', s => req(s.clear()))
+    for (const n of ['entries', 'audio', 'images', 'kv']) await tx(n, 'readwrite', s => req(s.clear()))
   },
 }
 
